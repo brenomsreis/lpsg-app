@@ -2,7 +2,13 @@ name: Gerar APK
 
 on:
   push:
+    paths:
+      - LPSGApp.zip
+      - .github/workflows/build.yml
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -12,6 +18,13 @@ jobs:
 
       - name: Descompactar projeto
         run: unzip -q LPSGApp.zip
+
+      - name: Baixar lista de bloqueio de anúncios (StevenBlack/hosts)
+        run: |
+          mkdir -p LPSGApp/app/src/main/assets
+          curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts \
+            -o LPSGApp/app/src/main/assets/hosts.txt || echo "Lista indisponível; usando só a interna"
+          wc -l LPSGApp/app/src/main/assets/hosts.txt || true
 
       - uses: actions/setup-java@v4
         with:
@@ -23,8 +36,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../LPSG.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: LPSG-apk
-          path: LPSGApp/app/build/outputs/apk/debug/app-debug.apk
+          path: LPSG.apk
+
+      - name: Publicar na página de Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: LPSG para Android (última versão)
+          body: Baixe o arquivo LPSG.apk abaixo e instale no celular.
+          files: LPSG.apk
+          make_latest: true
