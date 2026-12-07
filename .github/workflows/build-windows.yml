@@ -1,0 +1,30 @@
+name: Gerar EXE Windows
+
+on:
+  push:
+    paths:
+      - LPSGWin.zip
+      - .github/workflows/build-windows.yml
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descompactar projeto
+        run: Expand-Archive LPSGWin.zip -DestinationPath .
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Compilar EXE
+        working-directory: LPSGWin
+        run: dotnet publish -c Release -o publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LPSG-windows
+          path: LPSGWin/publish/LPSG.exe
